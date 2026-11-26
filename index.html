@@ -111,7 +111,7 @@
             <img src="https://lh3.googleusercontent.com/d/193WbeDf4HQnBBqOwc7JMAriBJFT7Fhdt" alt="Logo IPGKDA" class="h-20 mx-auto mb-4 object-contain">
             <div class="text-[10px] font-extrabold tracking-widest text-blue-800 uppercase mb-1">IPG Kampus Darulaman</div>
             <h1 class="font-serif-title text-2xl font-bold text-slate-800">Portal Pemarkahan</h1>
-            <p class="text-xs text-slate-500 font-medium mt-1">MPU7011 — Pengurusan Kokurikulum</p>
+            <p class="text-xs text-slate-500 font-medium mt-1">MPU7011 — Pengurusan Persatuan</p>
         </div>
 
         <div class="flex flex-col gap-4 mb-6">
@@ -601,12 +601,27 @@ function setLoginMode(m) {
     document.getElementById('pwField').style.display = m === 'student' ? 'none' : 'block';
 }
 
+/* Skala gred rasmi LAM-PT-04-01 (12 gred) — disusun menurun ikut markah minimum */
+const GRADE_BANDS = [
+    { gred: 'A+', min: 90, max: 100, label: '90 - 100' },
+    { gred: 'A',  min: 80, max: 89,  label: '80 - 89'  },
+    { gred: 'A-', min: 75, max: 79,  label: '75 - 79'  },
+    { gred: 'B+', min: 70, max: 74,  label: '70 - 74'  },
+    { gred: 'B',  min: 65, max: 69,  label: '65 - 69'  },
+    { gred: 'B-', min: 60, max: 64,  label: '60 - 64'  },
+    { gred: 'C+', min: 55, max: 59,  label: '55 - 59'  },
+    { gred: 'C',  min: 50, max: 54,  label: '50 - 54'  },
+    { gred: 'C-', min: 40, max: 49,  label: '40 - 49'  },
+    { gred: 'D+', min: 30, max: 39,  label: '30 - 39'  },
+    { gred: 'D',  min: 20, max: 29,  label: '20 - 29'  },
+    { gred: 'F',  min: 0,  max: 19,  label: '0 - 19'   }
+];
+
 function calcGred(total100) {
-    if (total100 >= 80) return "A"; 
-    if (total100 >= 70) return "B"; 
-    if (total100 >= 60) return "C";
-    if (total100 >= 50) return "D"; 
-    if (total100 >= 40) return "E";  
+    const v = Number(total100) || 0;
+    for (let i = 0; i < GRADE_BANDS.length; i++) {
+        if (v >= GRADE_BANDS[i].min) return GRADE_BANDS[i].gred;
+    }
     return "F";
 }
 
@@ -1246,12 +1261,9 @@ function loadGradeSummary() {
         document.getElementById('gradeRangeVal').innerText = '--';
     }
 
-    const bands = [
-        { skala: '80 - 100', gred: 'A' }, { skala: '70 - 79', gred: 'B' }, { skala: '60 - 69', gred: 'C' },
-        { skala: '50 - 59', gred: 'D' }, { skala: '40 - 49', gred: 'E' }, { skala: '0 - 39', gred: 'F' }
-    ].map(b => {
+    const bands = GRADE_BANDS.map(b => {
         const jumlah = validScores.filter(v => calcGred(v) === b.gred).length;
-        return Object.assign({ jumlah: jumlah, peratus: n ? (jumlah / n * 100).toFixed(1) : '0.0' }, b);
+        return Object.assign({ jumlah: jumlah, peratus: n ? (jumlah / n * 100).toFixed(1) : '0.0', skala: b.label }, b);
     });
 
     document.getElementById('gradeSummaryBody').innerHTML = bands.map(b => `
@@ -1291,11 +1303,10 @@ function runSPSimulation() {
 
     document.getElementById('simSPBefore').innerText = currentSP.toFixed(2);
 
-    const BAND_LIMITS_100 = {
-        "A": { min: 80.0, max: 100.0 }, "B": { min: 70.0, max: 79.9 }, 
-        "C": { min: 60.0, max: 69.9 }, "D": { min: 50.0, max: 59.9 },
-        "E": { min: 40.0, max: 49.9 }, "F": { min: 0.0, max: 39.9 }
-    };
+    const BAND_LIMITS_100 = {};
+    GRADE_BANDS.forEach(b => {
+        BAND_LIMITS_100[b.gred] = { min: b.min, max: b.gred === 'A+' ? 100.0 : b.max + 0.9 };
+    });
 
     let simResults = [];
     let gradeChangedCount = 0;
@@ -1371,7 +1382,7 @@ function printHeader(sub) {
             <img src="${LOGO_IPG}" alt="Logo IPG">
             <div>
                 <div class="t1">INSTITUT PENDIDIKAN GURU KAMPUS DARULAMAN</div>
-                <div class="t2">MPU7011 — PENGURUSAN KOKURIKULUM</div>
+                <div class="t2">MPU7011 — PENGURUSAN PERSATUAN</div>
                 <div class="t3">${sub}</div>
             </div>
         </div>`;
